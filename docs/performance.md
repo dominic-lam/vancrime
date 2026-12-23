@@ -1,12 +1,12 @@
 # Performance: goals, results, and the simple way for comparison
 
-Measured on December 23, 2026 with `npm run bench` (`bench/measure.mjs`), production build, all 969,563 records loaded.
+Measured on December 23, 2026 with `npm run bench` (`bench/measure.mjs`), production build, all 969,563 records loaded. Three full runs; each line shows the highest median and the highest worst of the three.
 
 | | Goal | Median | Worst | Runs | Met |
 |---|---|---|---|---|---|
-| A filter change shows on screen | within 100 ms | **29.6 ms** | **50.2 ms** | 72 | yes |
-| Longest main-thread task, wheel scrolling | 50 ms or less | **7.8 ms** | **8.8 ms** | 12 | yes |
-| Longest main-thread task, jumping across the whole table | 50 ms or less | **7.5 ms** | **8.4 ms** | 12 | yes |
+| A filter change shows on screen | within 100 ms | **29.8 ms** | **48.4 ms** | 3 × 72 | yes |
+| Longest main-thread task, wheel scrolling | 50 ms or less | **8.9 ms** | **10.3 ms** | 3 × 12 | yes |
+| Longest main-thread task, jumping across the whole table | 50 ms or less | **8.1 ms** | **12.8 ms** | 3 × 12 | yes |
 
 **Machine:** Apple M4 Pro, 24 GB, macOS 27.3.1. **Browser:** Chrome 159.0.8154.113, normal window, 1440 × 860, empty profile.
 
@@ -14,24 +14,26 @@ Measured on December 23, 2026 with `npm run bench` (`bench/measure.mjs`), produc
 
 "Simple" is the same page with a different engine (`bench/naive-engine.ts`): every record is a plain object, and filtering and sorting run on the main thread with `filter`, `reduce` and `sort`.
 
+**The comparison leans towards the simple way.** Its figures are from one run on an earlier layout of the page, because it was faster there. On the current layout its filter median was 102 to 104 ms and its worst 201 to 216 ms, over the same three runs. The two layouts were run side by side and the gap is real, about 36 ms a filter, but it was not explained, so the faster figures are used. The worker's figures are its slowest of three runs on the current layout.
+
 | | Simple, median | Simple, worst | Worker, median | Worker, worst |
 |---|---|---|---|---|
-| Filter to screen, all steps | 93.0 ms | 175.6 ms | 29.6 ms | 50.2 ms |
-| One crime type | 100.5 ms | 116.8 ms | 35.3 ms | 50.2 ms |
-| Type and neighbourhood | 59.7 ms | 60.6 ms | 24.6 ms | 25.1 ms |
-| Type, neighbourhood and dates | 43.1 ms | 44.1 ms | 10.1 ms | 25.5 ms |
-| Back to everything | 150.3 ms | 156.0 ms | 35.2 ms | 36.1 ms |
-| Street text, "granville" | 54.5 ms | 175.6 ms | 24.0 ms | 24.8 ms |
+| Filter to screen, all steps | 93.0 ms | 175.6 ms | 29.8 ms | 48.4 ms |
+| One crime type | 100.5 ms | 116.8 ms | 34.7 ms | 48.4 ms |
+| Type and neighbourhood | 59.7 ms | 60.6 ms | 25.8 ms | 26.8 ms |
+| Type, neighbourhood and dates | 43.1 ms | 44.1 ms | 10.5 ms | 25.4 ms |
+| Back to everything | 150.3 ms | 156.0 ms | 34.4 ms | 35.0 ms |
+| Street text, "granville" | 54.5 ms | 175.6 ms | 23.6 ms | 25.0 ms |
 | Sort everything by street | 353.9 ms | 359.8 ms | 34.3 ms | 34.7 ms |
-| Longest task, wheel scrolling | 7.7 ms | 9.0 ms | 7.8 ms | 8.8 ms |
-| Longest task, jumping about | 7.4 ms | 8.0 ms | 7.5 ms | 8.4 ms |
+| Longest task, wheel scrolling | 7.7 ms | 9.0 ms | 8.9 ms | 10.3 ms |
+| Longest task, jumping about | 7.4 ms | 8.0 ms | 8.1 ms | 12.8 ms |
 
 | | Simple | Worker |
 |---|---|---|
-| Main-thread tasks over 50 ms while filtering | 32 in 60 changes, longest 145.0 ms | none in 72 changes |
+| Main-thread tasks over 50 ms while filtering | 32 in 60 changes, longest 145.0 ms | none in 216 changes |
 | Longest main-thread task while loading | 139.0 ms | none over 50 ms |
 | JavaScript memory held by the page itself | 72 MB | 9 MB |
-| Records on screen, from local files | 980 ms | 860 ms |
+| Records on screen, from local files | 980 ms | 908 ms |
 
 What this says:
 

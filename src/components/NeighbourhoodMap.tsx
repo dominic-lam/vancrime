@@ -6,6 +6,7 @@ import areasUrl from '../../data/local-areas.geojson?url';
 import type { Dataset, Filter } from '../data/dataset';
 import { describe, formatCount } from '../data/words';
 import type { View } from '../useRecords';
+import { NONE, RAMP, shadeOf, shadeStarts } from './shades';
 
 /** City boundary name -> police name, where the two files disagree. */
 const NAME_FIX: Record<string, string> = {
@@ -16,8 +17,8 @@ const NAME_FIX: Record<string, string> = {
   'Hastings Sunrise': 'Hastings-Sunrise',
 };
 
-const SHADES = ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'];
-const EMPTY = '#e9edf1';
+const EDGE = '#10151c';
+const ACCENT = '#46e0c0';
 
 interface Area {
   index: number;
@@ -31,22 +32,13 @@ interface Props {
   onChange: (part: Partial<Filter>) => void;
 }
 
-/** Lowest count of each shade, splitting the areas that have records into five even groups. */
-function shadeStarts(counts: number[]): number[] {
-  const sorted = counts.filter((n) => n > 0).sort((a, b) => a - b);
-  const starts = SHADES.map((_, i) => sorted[Math.floor((i / SHADES.length) * sorted.length)]);
-  return sorted.length ? [...new Set(starts)] : [];
-}
-
-const shadeOf = (n: number, starts: number[]) => {
-  const step = starts.findLastIndex((start) => n >= start);
-  // With fewer than five groups, spread them over the whole ramp.
-  const spread = starts.length > 1 ? (SHADES.length - 1) / (starts.length - 1) : 0;
-  return n > 0 && step >= 0 ? SHADES[Math.round(step * spread)] : EMPTY;
-};
+/** 56,148 as "56.1k", short enough for the legend. */
+const short = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n % 1000 ? 1 : 0)}k` : `${n}`);
+const range = (from: number, to: number) => (from === to ? short(from) : `${short(from)} – ${short(to)}`);
 
 export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, onChange }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  const legend = useRef<HTMLDivElement>(null);
   const [areas, setAreas] = useState<Area[]>([]);
   const [problem, setProblem] = useState('');
   const { filter, counts } = view;
@@ -59,8 +51,7 @@ export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, 
     const map = L.map(box.current, {
       zoomSnap: 0.1,
       zoomDelta: 0.5,
-      scrollWheelZoom: false, // the wheel and one finger belong to the page
-      dragging: !touch,
+      dragging: !touch, // on a phone, one finger scrolls the page
       attributionControl: true,
     });
     map.attributionControl.setPrefix(false);
@@ -93,7 +84,13 @@ export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, 
         }).addTo(map);
         const fit = () => {
           map.invalidateSize({ animate: false });
-          map.fitBounds(group.getBounds(), { padding: [6, 6], animate: false });
+          // On a phone the legend is a strip along the bottom, so the city sits above it.
+          const strip = matchMedia('(max-width: 760px)').matches ? (legend.current?.offsetHeight ?? 0) + 18 : 0;
+          map.fitBounds(group.getBounds(), {
+            paddingTopLeft: [10, 10],
+            paddingBottomRight: [10, 10 + strip],
+            animate: false,
+          });
         };
         fit();
         resize = new ResizeObserver(fit);
@@ -117,20 +114,23 @@ export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, 
   useEffect(() => {
     areas.forEach(({ index, name, layer }, i) => {
       const on = filter.neighbourhood === index;
+      const outline = on ? { color: ACCENT, weight: 3 } : { color: EDGE, weight: 1 };
       layer.setStyle({
+        ...outline,
         fillColor: shadeOf(perArea[i], starts),
-        fillOpacity: 0.88,
-        color: on ? '#16202b' : '#ffffff',
-        weight: on ? 3 : 1.25,
+        fillOpacity: filter.neighbourhood === null || on ? 0.82 : 0.18,
       });
       if (on) layer.bringToFront();
+      layer.off('mouseover mouseout');
+      layer.on('mouseover', () => layer.setStyle({ color: ACCENT, weight: 3 }).bringToFront());
+      layer.on('mouseout', () => layer.setStyle(outline));
       layer.unbindTooltip();
-      const text = document.createElement('span');
-      text.append(
-        Object.assign(document.createElement('strong'), { textContent: formatCount(perArea[i]) }),
-        ` ${name}`,
+      const label = document.createElement('div');
+      label.append(
+        Object.assign(document.createElement('div'), { className: 'hn', textContent: name }),
+        Object.assign(document.createElement('div'), { className: 'hc', textContent: formatCount(perArea[i]) }),
       );
-      layer.bindTooltip(text, { sticky: true, direction: 'top' });
+      layer.bindTooltip(label, { className: 'hood', sticky: true });
     });
   }, [areas, perArea, starts, filter.neighbourhood]);
 
@@ -141,32 +141,32 @@ export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, 
     .filter(({ index, n }) => areas.length > 0 && !drawn.has(index) && n > 0);
 
   return (
-    <section className="panel map-panel" aria-labelledby="map-title" data-answer={view.table?.id ?? 0}>
-      <h2 id="map-title">Records by neighbourhood</h2>
-      <p className="covers">{describe(filter, dataset, 'neighbourhood')}.</p>
-      <div ref={box} className="map" role="img" aria-label="Map of Vancouver neighbourhoods shaded by number of records. Use the Neighbourhood filter to choose one by keyboard." />
-      <ul className="legend" aria-label="Lowest count of each shade">
-        <li>Shades from</li>
-        {perArea.includes(0) && (
-          <li>
-            <i style={{ background: EMPTY }} />0
-          </li>
-        )}
-        {starts.map((start) => (
-          <li key={start}>
-            <i style={{ background: shadeOf(start, starts) }} />
-            {formatCount(start)}
-          </li>
-        ))}
-      </ul>
-      {unmapped.length > 0 && (
-        <p className="covers">
-          Not on the map: {unmapped.map(({ name, n }) => `${name} ${formatCount(n)}`).join(', ')}.
-        </p>
-      )}
-      {problem && <p className="problem">{problem}</p>}
+    <section className="map-panel" aria-label="Map" data-answer={view.table?.id ?? 0}>
+      <div className="map-box">
+        <div ref={box} className="map" role="img" aria-label="Map of Vancouver neighbourhoods shaded by number of incidents. Use the Neighbourhood filter to choose one by keyboard." />
+        <div ref={legend} className="legend">
+          <h2>Crime count</h2>
+          <ul>
+            <li>
+              <i style={{ background: NONE }} />0
+            </li>
+            {RAMP.map((colour, i) => (
+              <li key={colour}>
+                <i style={{ background: colour }} />
+                {i < RAMP.length - 1 ? range(starts[i], starts[i + 1] - 1) : `${short(starts[i])}+`}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {problem && <p className="problem">{problem}</p>}
+      </div>
+      <p className="covers">
+        Map: {describe(filter, dataset, 'neighbourhood')}.
+        {unmapped.length > 0 &&
+          ` Not drawn: ${unmapped.map(({ name, n }) => `${name} ${formatCount(n)}`).join(', ')}.`}
+      </p>
       <table className="visually-hidden">
-        <caption>Records by neighbourhood</caption>
+        <caption>Incidents by neighbourhood</caption>
         <tbody>
           {dataset.neighbourhoods.map((name, i) => (
             <tr key={name}>

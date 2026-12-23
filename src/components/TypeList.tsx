@@ -1,49 +1,42 @@
-import { memo, useMemo } from 'react';
-import type { CubeFile, Dataset, Filter } from '../data/dataset';
-import { everything } from '../data/dataset';
-import { countFromCube } from '../data/cube';
-import { describe, formatCount } from '../data/words';
+import { memo, useState } from 'react';
+import type { Dataset, Filter } from '../data/dataset';
+import { describe } from '../data/words';
 import type { View } from '../useRecords';
+import { RankedList } from './RankedList';
+import { shadeOfShare } from './shades';
+
+const TOP = 3;
 
 interface Props {
-  cube: CubeFile;
   dataset: Dataset;
   view: View;
   onChange: (part: Partial<Filter>) => void;
 }
 
-export const TypeList = memo(function TypeList({ cube, dataset, view, onChange }: Props) {
+export const TypeList = memo(function TypeList({ dataset, view, onChange }: Props) {
+  const [all, setAll] = useState(false);
   const { filter, counts } = view;
-  // One fixed order, by all-time count, so rows never jump about under the pointer.
-  const order = useMemo(() => {
-    const all = countFromCube(cube, dataset, everything(dataset));
-    return dataset.types.map((_, i) => i).sort((a, b) => all!.byType[b] - all!.byType[a]);
-  }, [cube, dataset]);
-  const most = Math.max(1, ...(counts?.byType ?? []));
+  const perType = dataset.types.map((_, i) => counts?.byType[i] ?? 0);
+  const total = perType.reduce((a, b) => a + b, 0);
+  const most = Math.max(1, ...perType);
+  const ranked = dataset.types
+    .map((name, index) => ({ index, name, count: perType[index], colour: shadeOfShare(perType[index] / most) }))
+    .filter(({ index, count }) => count > 0 || index === filter.type)
+    .sort((a, b) => b.count - a.count);
+  const rows = all ? ranked : ranked.filter(({ index }, place) => place < TOP || index === filter.type);
 
   return (
     <section className="panel" aria-labelledby="types-title">
-      <h2 id="types-title">Records by crime type</h2>
-      <p className="covers">{describe(filter, dataset, 'type')}.</p>
-      <ul className="types">
-        {order.map((i) => {
-          const n = counts?.byType[i] ?? 0;
-          const on = filter.type === i;
-          return (
-            <li key={i}>
-              <button
-                type="button"
-                aria-pressed={on}
-                onClick={() => onChange({ type: on ? null : i })}
-              >
-                <span className="bar" style={{ transform: `scaleX(${n / most})` }} />
-                <span className="type-name">{dataset.types[i]}</span>
-                <span className="type-count">{counts ? formatCount(n) : '–'}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <h2 id="types-title">
+        Crime-type mix <span className="hint">click to filter</span>
+      </h2>
+      <p className="covers">{describe(filter, dataset, 'type')}</p>
+      <RankedList rows={rows} chosen={filter.type} total={total} onChoose={(type) => onChange({ type })} />
+      {ranked.length > TOP && (
+        <button type="button" className="more" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? `▴ Show top ${TOP}` : `▾ Show all ${ranked.length} types`}
+        </button>
+      )}
     </section>
   );
 });

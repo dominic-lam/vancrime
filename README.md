@@ -1,10 +1,10 @@
-# Vancouver crime records
+# Vancouver Crime Analysis
 
 Every record in the Vancouver Police open data, 969,563 of them from January 2003 to now, in one page you can filter, map and scroll.
 
 **Live:** <https://dominic-lam.github.io/vancrime/>
 
-![The page: filters, a neighbourhood map, a monthly trend, counts by crime type and the record table](img/dashboard.png)
+![The page: totals, trend, rankings and filters on the left, the neighbourhood map and the record table on the right](img/dashboard.png)
 
 - **Three linked parts.** A neighbourhood map, a monthly trend with counts by crime type, and a table of every record. One filter changes all of them at once.
 - **No "first 1,000 rows".** The table scrolls and sorts the whole set.

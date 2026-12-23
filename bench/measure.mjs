@@ -58,12 +58,12 @@ function watchNextAnswer() {
 }
 
 const steps = [
-  ['one type', (p) => p.click('.types button:has-text("Theft from Vehicle")')],
+  ['one type', (p) => p.click('.ranklist button:has-text("Theft from Vehicle")')],
   ['type and neighbourhood', (p) => p.selectOption('[name=neighbourhood]', { label: 'Kitsilano' })],
-  ['type, neighbourhood and dates', (p) => p.selectOption('[name=from]', { label: 'Jan 2015' })],
-  ['everything again', (p) => p.click('.clear')],
+  ['type, neighbourhood and dates', (p) => p.selectOption('[name=from]', { label: '2015-01' })],
+  ['everything again', (p) => p.click('.reset')],
   ['street text', (p) => p.fill('[name=block]', 'granville')],
-  ['everything again', (p) => p.click('.clear')],
+  ['everything again', (p) => p.click('.reset')],
 ];
 
 async function measureFilters(page, runs) {

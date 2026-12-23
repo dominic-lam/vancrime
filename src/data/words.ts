@@ -4,23 +4,12 @@ const number = new Intl.NumberFormat('en-CA');
 export const formatCount = (n: number) => number.format(n);
 export const plural = (n: number, noun: string) => `${formatCount(n)} ${noun}${n === 1 ? '' : 's'}`;
 
-const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-
-/** "2026-12" -> "Dec 2026" */
-export const formatMonth = (month: string) =>
-  `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
-
-/** "2026-12-18" -> "Dec 18, 2026" */
-export const formatDate = (date: string) =>
-  `${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8))}, ${date.slice(0, 4)}`;
-
-function describeMonths({ from, to }: Filter, dataset: Dataset): string {
-  // The newest month is still filling up, so name the day it reaches.
-  const last =
-    to === dataset.months.length - 1 ? formatDate(dataset.lastDate) : formatMonth(dataset.months[to]);
-  return from === to && to < dataset.months.length - 1
-    ? last
-    : `${formatMonth(dataset.months[from])} to ${last}`;
+/** "2019-01 to 2023-06". The newest month is still filling up, so it names the day it reaches. */
+export function describeMonths({ from, to }: Filter, dataset: Dataset): string {
+  const newest = dataset.months.length - 1;
+  const end = to === newest ? dataset.lastDate : dataset.months[to];
+  const text = from === to && to < newest ? end : `${dataset.months[from]} to ${end}`;
+  return text.replaceAll('-', '-\u2060'); // an invisible joiner, so a date never breaks across lines
 }
 
 /**
@@ -39,7 +28,7 @@ export function describe(
     place === null ? 'all neighbourhoods' : dataset.neighbourhoods[place],
     describeMonths(filter, dataset),
   ];
-  if (filter.block.trim()) parts.push(`street block has “${filter.block.trim()}”`);
+  if (filter.block.trim()) parts.push(`street has “${filter.block.trim()}”`);
   return parts.join(', ');
 }
 

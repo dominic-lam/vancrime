@@ -31,28 +31,30 @@ const theme = themeQuartz.withParams({
   fontSize: 13,
   rowHeight: ROW_HEIGHT,
   headerHeight: 36,
-  foregroundColor: '#16202b',
-  backgroundColor: '#ffffff',
-  headerBackgroundColor: '#ffffff',
-  headerFontWeight: 600,
-  borderColor: '#e3e7eb',
-  rowHoverColor: '#eef4fb',
+  browserColorScheme: 'dark',
+  foregroundColor: '#e7edf3',
+  backgroundColor: '#10151c',
+  headerBackgroundColor: '#0a0e13',
+  headerTextColor: '#8d9bab',
+  headerFontWeight: 700,
+  borderColor: '#1d2530',
+  rowHoverColor: '#1a232e',
   wrapperBorder: false,
   wrapperBorderRadius: 0,
   cellHorizontalPadding: 12,
-  accentColor: '#1b64be',
+  accentColor: '#46e0c0',
 });
 
-const narrow = matchMedia('(max-width: 900px)').matches;
+const narrow = matchMedia('(max-width: 1270px)').matches;
 
 const COLUMNS: ColDef<RecordRow>[] = [
-  { field: 'date', headerName: 'Date', width: narrow ? 104 : 116, initialSort: 'desc', sortingOrder: ['desc', 'asc'] },
+  { field: 'date', headerName: 'Date', width: narrow ? 104 : 116, cellClass: 'mono', initialSort: 'desc', sortingOrder: ['desc', 'asc'] },
   {
     field: 'time',
     headerName: 'Time',
     width: narrow ? 84 : 96,
     valueFormatter: ({ data }) => (data ? data.time || 'Withheld' : ''),
-    cellClass: ({ data }) => (data && !data.time ? 'absent' : ''),
+    cellClass: ({ data }) => (data && !data.time ? 'absent' : 'mono'),
   },
   { field: 'type', headerName: 'Crime type', minWidth: narrow ? 205 : 345, flex: 3 },
   {
@@ -91,9 +93,11 @@ interface Props {
   table: Filtered;
   /** The order in use, so the next filter can sort its first rows the same way. */
   sort: RefObject<Sort>;
+  /** What the rows cover, in words. */
+  covers: string;
 }
 
-export default function RecordsTable({ engine, table, sort }: Props) {
+export default function RecordsTable({ engine, table, sort, covers }: Props) {
   const api = useRef<GridApi<RecordRow> | null>(null);
   const [shown, setShown] = useState('');
   const { total } = table.counts;
@@ -134,7 +138,9 @@ export default function RecordsTable({ engine, table, sort }: Props) {
 
   return (
     <>
-      <p className="covers position">{total > 0 ? shown : 'No rows'}</p>
+      <p className="covers">
+        <span className="position">{total > 0 ? shown : 'No rows'}</span> · {covers}
+      </p>
       <div className="grid" data-answer={table.id}>
         <AgGridProvider modules={MODULES}>
           <AgGridReact<RecordRow>
@@ -148,6 +154,7 @@ export default function RecordsTable({ engine, table, sort }: Props) {
             maxConcurrentDatasourceRequests={4}
             getRowId={({ data }) => String(data.id)}
             suppressMultiSort
+            suppressNoRowsOverlay
             suppressCellFocus={false}
             onGridReady={(event) => {
               api.current = event.api;
@@ -162,7 +169,7 @@ export default function RecordsTable({ engine, table, sort }: Props) {
           />
         </AgGridProvider>
         {total === 0 && (
-          <p className="nothing">No records match these filters. Clear one to see more.</p>
+          <p className="nothing">No records match these filters. Reset one to see more.</p>
         )}
       </div>
     </>
