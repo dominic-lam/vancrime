@@ -8,3 +8,11 @@ __pycache__/
 # Local data scratch (raw VPD downloads, not the committed cube)
 *.zip
 crimedata_csv_*.csv
+
+# Built by scripts/build_data.py, never committed
+data/records/
+
+# Node
+node_modules/
+dist/
+dist-*/
