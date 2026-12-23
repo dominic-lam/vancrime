@@ -19,3 +19,8 @@
 **Completed:** No project changes. Added global TARS-style persona and response style to `~/.claude/CLAUDE.md` and pushed to the synced config repo.
 **In progress:** Nothing.
 **Next session should:** Add shareable URL state (`#from=&to=&hood=&type=`) — unchanged priority.
+
+## 2026-12-23 (Session 5 — Rebuilt in React and TypeScript)
+**Completed:** Replaced the single-file page with a React + TypeScript one at the same address, keeping the original colours, layout and area pop-up. New: a table of every record (about 970,000), street search, and every filter in the link. Filtering runs in a Web Worker over compact columns; measured numbers are in `docs/performance.md`. The missing 2022 is filled in from the police's own file for that year. The weekly job now tests the data and the page before it publishes, and GitHub Pages deploys from Actions.
+**In progress:** Nothing.
+**Next session should:** Check the live page in Safari and on a real iPhone.
