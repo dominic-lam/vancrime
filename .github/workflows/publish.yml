@@ -1,0 +1,78 @@
+name: Refresh data and publish
+
+# Fetch the police files, check them, test the page against them, publish.
+# Any failure stops the job before the deploy, so the last good site stays up
+# and GitHub emails the owner.
+
+on:
+  schedule:
+    - cron: "0 16 * * 1" # Mondays; the police update their files on Sunday mornings
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Test the data checks
+        run: python -m unittest discover -s scripts
+
+      # Fails when a year is missing, or when the total is more than 1% below the
+      # committed count file, which is last week's.
+      - name: Fetch, check and build the data
+        run: python scripts/build_data.py --download
+
+      - run: npm ci
+      - name: Test the page's answers against this week's records
+        run: npm test
+      - run: npm run build
+
+      # The record files stay out of git. The small count file goes in: it is next
+      # week's comparison, and GitHub stops scheduled jobs in a repository that has
+      # had no commits for 60 days.
+      - name: Commit the count file
+        if: github.event_name != 'push'
+        run: |
+          same() { jq -S 'del(.meta.generated_utc)'; }
+          if [ "$(git show HEAD:data/crime_cube.json | same)" = "$(same < data/crime_cube.json)" ]; then
+            echo "Same counts as last time, nothing to commit."
+            exit 0
+          fi
+          git config user.name "vancrime-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/crime_cube.json
+          git commit -m "data: weekly refresh $(date -u +%Y-%m-%d)"
+          git push
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
