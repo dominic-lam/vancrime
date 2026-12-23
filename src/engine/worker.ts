@@ -15,7 +15,7 @@ addEventListener('message', (event: MessageEvent<Request>) => {
           server = createServer(store, post);
           post({ kind: 'ready' });
         },
-        (error: unknown) => post({ kind: 'failed', message: String(error) }),
+        (error: Error) => post({ kind: 'failed', message: error.message }),
       );
       break;
     case 'filter':
