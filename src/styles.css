@@ -98,16 +98,15 @@ h2 { display: flex; justify-content: space-between; gap: 8px; }
 
 /* ---- rail: ranked lists that are also filters ---- */
 .ranklist { margin-top: 6px; }
-.ranklist button {
+.ranklist .row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; width: 100%; padding: 5px 0 6px;
   border: 0; background: none; text-align: left; font-size: 12.5px; line-height: 1.3;
 }
-.rname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rval { font-family: var(--mono); color: var(--ink-dim); }
 .rpct { font-size: 11px; }
 .rbar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--field); overflow: hidden; }
 .rbar i { display: block; height: 100%; border-radius: 3px; }
-.ranklist button:hover .rname, .ranklist [aria-pressed='true'] .rname { color: var(--accent); }
+button.row:hover .rname, .ranklist [aria-pressed='true'] .rname { color: var(--accent); }
 .ranklist [aria-pressed='true'] .rname { font-weight: 700; }
 .ranklist [aria-pressed='true'] .rbar { box-shadow: 0 0 0 1px var(--accent); }
 .more { padding: 4px 0; border: 0; background: none; color: var(--accent); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; }
@@ -176,16 +175,28 @@ h2 { display: flex; justify-content: space-between; gap: 8px; }
 .wait progress { width: 100%; accent-color: var(--accent); }
 .accent { height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--accent); color: #06231d; font-weight: 700; }
 
-/* ---- about ---- */
-.about {
+/* ---- pop-ups: one area, and about the data ---- */
+.modal {
   width: min(560px, calc(100vw - 32px)); max-height: 86dvh; padding: 0; overflow: auto; color: var(--ink); background: var(--rail);
   border: 1px solid var(--rail-edge); border-radius: 16px; box-shadow: 0 24px 70px rgb(0 0 0 / 0.6);
 }
-.about::backdrop { background: rgb(4 7 11 / 0.66); }
+.modal::backdrop { background: rgb(4 7 11 / 0.66); }
 .card { position: relative; padding: 24px; }
 .card h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
 .card h3 { margin: 16px 0 3px; font-size: 14px; font-weight: 700; }
 .card p { font-size: 13.5px; line-height: 1.55; color: #b4c0cc; }
+.card .covers { font-size: 12px; line-height: 1.5; color: var(--ink-dim); }
+.area-modal { width: min(440px, calc(100vw - 32px)); }
+.area-modal .big { margin: 14px 0 16px; font: 500 30px/1 var(--mono); color: var(--accent); }
+.area-modal .big span {
+  font: 700 11px 'Archivo Variable', system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim);
+}
+.area-modal h3 { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+.area-modal .ranklist .row { min-height: 0; }
+.area-modal .rval { color: var(--ink); }
+.area-modal .card { padding-bottom: 0; }
+.foot { position: sticky; bottom: 0; margin-top: 8px; padding: 14px 0 20px; background: var(--rail); border-top: 1px solid var(--rail-edge); }
+.area-modal .accent { width: 100%; height: 44px; }
 .close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; background: none; color: var(--ink-dim); font-size: 24px; line-height: 1; }
 .close:hover { color: var(--ink); }
 
@@ -218,7 +229,7 @@ h2 { display: flex; justify-content: space-between; gap: 8px; }
   .sect { display: none; }
   .sect.is-active { display: block; }
   .sect > .panel, .sect > .fields { margin-top: 0; padding-top: 0; border: 0; }
-  .ranklist button { min-height: 44px; align-content: center; }
+  .ranklist .row { min-height: 44px; align-content: center; }
   .chip-active { padding: 0 2px 0 10px; }
   .chip button { width: 32px; height: 32px; }
   .more, .quiet { min-height: 44px; }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import cubeUrl from '../data/crime_cube.json?url';
 import { AboutData } from './components/AboutData';
+import { AreaDialog } from './components/AreaDialog';
 import { AreaList } from './components/AreaList';
 import { FilterFields } from './components/FilterFields';
 import { NeighbourhoodMap } from './components/NeighbourhoodMap';
@@ -53,6 +54,7 @@ function Explorer({ cube }: { cube: CubeFile }) {
   const [filter, onChange] = useFilter(dataset);
   const { view, loading, retry, engine, sort } = useRecords(cube, dataset, filter);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Areas');
+  const [opened, setOpened] = useState<number | null>(null);
   const about = useRef<HTMLDialogElement>(null);
   const { table } = view;
   const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1);
@@ -117,7 +119,7 @@ function Explorer({ cube }: { cube: CubeFile }) {
         </aside>
 
         <main>
-          <NeighbourhoodMap dataset={dataset} view={view} onChange={onChange} />
+          <NeighbourhoodMap dataset={dataset} view={view} onOpen={setOpened} />
           <section className="table-panel" aria-labelledby="table-title">
             <h2 id="table-title">
               Every record <span className="hint">click a heading to sort</span>
@@ -149,6 +151,9 @@ function Explorer({ cube }: { cube: CubeFile }) {
           </section>
         </main>
       </div>
+      {opened !== null && (
+        <AreaDialog area={opened} dataset={dataset} view={view} onChange={onChange} onClose={() => setOpened(null)} />
+      )}
       <AboutData dataset={dataset} dialog={about} />
     </div>
   );

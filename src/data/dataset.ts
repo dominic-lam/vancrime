@@ -49,6 +49,28 @@ export interface Counts {
   byType: Uint32Array;
   /** One slot per neighbourhood, then one last slot for "none given". */
   byNeighbourhood: Uint32Array;
+  /**
+   * A row per neighbourhood slot and a column per type. It leaves out both choices, so the
+   * pop-up for one area can always show that area's full mix.
+   */
+  byNeighbourhoodAndType: Uint32Array;
+}
+
+/** `byType` and `byNeighbourhood` are the grid added up one way and the other. */
+export function addUp(
+  grid: Uint32Array,
+  typeCount: number,
+  filter: Filter,
+): Pick<Counts, 'byType' | 'byNeighbourhood' | 'byNeighbourhoodAndType'> {
+  const byType = new Uint32Array(typeCount);
+  const byNeighbourhood = new Uint32Array(grid.length / typeCount);
+  grid.forEach((n, i) => {
+    const type = i % typeCount;
+    const place = (i - type) / typeCount;
+    if (filter.type === null || filter.type === type) byNeighbourhood[place] += n;
+    if (filter.neighbourhood === null || filter.neighbourhood === place) byType[type] += n;
+  });
+  return { byType, byNeighbourhood, byNeighbourhoodAndType: grid };
 }
 
 export interface Dataset {

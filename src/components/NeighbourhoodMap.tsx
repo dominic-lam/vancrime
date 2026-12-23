@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import areasUrl from '../../data/local-areas.geojson?url';
-import type { Dataset, Filter } from '../data/dataset';
+import type { Dataset } from '../data/dataset';
 import { describe, formatCount } from '../data/words';
 import type { View } from '../useRecords';
 import { NONE, RAMP, shadeOf, shadeStarts } from './shades';
@@ -29,21 +29,20 @@ interface Area {
 interface Props {
   dataset: Dataset;
   view: View;
-  onChange: (part: Partial<Filter>) => void;
+  /** An area was clicked: open its pop-up. */
+  onOpen: (neighbourhood: number) => void;
 }
 
 /** 56,148 as "56.1k", short enough for the legend. */
 const short = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n % 1000 ? 1 : 0)}k` : `${n}`);
 const range = (from: number, to: number) => (from === to ? short(from) : `${short(from)} – ${short(to)}`);
 
-export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, onChange }: Props) {
+export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, onOpen }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const legend = useRef<HTMLDivElement>(null);
   const [areas, setAreas] = useState<Area[]>([]);
   const [problem, setProblem] = useState('');
   const { filter, counts } = view;
-  const chosen = useRef(filter.neighbourhood);
-  chosen.current = filter.neighbourhood;
 
   useEffect(() => {
     if (!box.current) return;
@@ -77,9 +76,7 @@ export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, 
               return;
             }
             found.push({ index, name, layer: layer as L.Path });
-            layer.on('click', () =>
-              onChange({ neighbourhood: chosen.current === index ? null : index }),
-            );
+            layer.on('click', () => onOpen(index));
           },
         }).addTo(map);
         const fit = () => {
@@ -106,7 +103,7 @@ export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, 
       map.remove();
       setAreas([]);
     };
-  }, [dataset, onChange]);
+  }, [dataset, onOpen]);
 
   const perArea = useMemo(() => areas.map((a) => counts?.byNeighbourhood[a.index] ?? 0), [areas, counts]);
   const starts = useMemo(() => shadeStarts(perArea), [perArea]);

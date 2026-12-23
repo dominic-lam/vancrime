@@ -1,4 +1,4 @@
-import type { Counts, Filter } from '../data/dataset';
+import { addUp, type Counts, type Filter } from '../data/dataset';
 import { isPlace, NO_TIME, type RecordStore } from './store';
 import type { RecordRow, Sort } from './types';
 
@@ -40,13 +40,9 @@ export function* findMatches(store: RecordStore, filter: Filter): Generator<void
     ? Uint8Array.from(store.blocksUpper, (b) => (b.includes(text) ? 1 : 0))
     : null;
 
-  const counts: Counts = {
-    total: 0,
-    byMonth: new Uint32Array(store.monthCount),
-    byType: new Uint32Array(store.types.length),
-    byNeighbourhood: new Uint32Array(store.neighbourhoods.length + 1),
-  };
-  const { byMonth, byType, byNeighbourhood } = counts;
+  const typeCount = store.types.length;
+  const grid = new Uint32Array((store.neighbourhoods.length + 1) * typeCount);
+  const byMonth = new Uint32Array(store.monthCount);
   const records = new Uint32Array(end - start);
   const wantedType = filter.type ?? -1;
   const wantedPlace = filter.neighbourhood ?? -1;
@@ -59,18 +55,17 @@ export function* findMatches(store: RecordStore, filter: Filter): Generator<void
       if (blockMatches && blockMatches[block[i]] === 0) continue;
       const t = type[i];
       const n = neighbourhood[i];
-      const typeMatches = wantedType < 0 || t === wantedType;
-      const placeMatches = wantedPlace < 0 || n === wantedPlace;
-      if (typeMatches) byNeighbourhood[n]++;
-      if (placeMatches) byType[t]++;
-      if (typeMatches && placeMatches) {
+      grid[n * typeCount + t]++;
+      if ((wantedType < 0 || t === wantedType) && (wantedPlace < 0 || n === wantedPlace)) {
         byMonth[monthOfDay[day[i]]]++;
         records[found++] = i;
       }
     }
   }
-  counts.total = found;
-  return { counts, records: records.subarray(0, found) };
+  return {
+    counts: { total: found, byMonth, ...addUp(grid, typeCount, filter) },
+    records: records.subarray(0, found),
+  };
 }
 
 /**

@@ -33,7 +33,7 @@ python3 scripts/build_data.py --from-dir DIR # build from files on disk
 
 - **Records are sorted by date.** Date filters are binary searches, and "newest first" is a reversal.
 - **One `View` feeds every part.** It carries the filter it answers. Labels are written from `view.filter`, never from the current filter, so a label can't describe a newer choice than its number.
-- **`byType` ignores the type choice and `byNeighbourhood` ignores the neighbourhood choice,** so the options not picked stay comparable. `countFromCube` and `findMatches` must agree on this.
+- **`byType` ignores the type choice and `byNeighbourhood` ignores the neighbourhood choice,** so the options not picked stay comparable. Both are summed from one grid of neighbourhood by type (`addUp` in `dataset.ts`), which the pop-up for one area also reads.
 - **Cancelling:** the worker checks for a newer filter every `STEP` records and then never answers the old one. Row requests carry the id of their result set and get `null` once it is replaced.
 - **AG Grid features are opt-in modules** (`MODULES` in `RecordsTable.tsx`). A missing one throws at runtime, not at build time; the dev server names it.
 - No `any`. No filtering or sorting of records on the main thread. `bench/naive-engine.ts` does both on purpose and never ships.

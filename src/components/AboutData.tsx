@@ -13,7 +13,7 @@ export function AboutData({ dataset, dialog }: Props) {
   return (
     <dialog
       ref={dialog}
-      className="about"
+      className="modal"
       aria-labelledby="about-title"
       onClick={(e) => e.target === e.currentTarget && close()} // a click outside the card
     >

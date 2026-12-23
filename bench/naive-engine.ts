@@ -60,6 +60,11 @@ export function createEngine(dataset: Dataset): RecordsEngine {
         byMonth: inOrder(dataset.months, tally(found, (row) => row.date.slice(0, 7))),
         byType: inOrder(dataset.types, tally(inPlace, (row) => row.type)),
         byNeighbourhood: inOrder([...dataset.neighbourhoods, ''], tally(ofType, (row) => row.neighbourhood)),
+        // Only the pop-up reads this, so it is counted when asked for and adds nothing to a filter.
+        get byNeighbourhoodAndType() {
+          const pairs = tally(inRange, (row) => `${row.neighbourhood}|${row.type}`);
+          return inOrder([...dataset.neighbourhoods, ''].flatMap((n) => dataset.types.map((t) => `${n}|${t}`)), pairs);
+        },
       };
       used = sort;
       sorted = order(found, sort);

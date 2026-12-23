@@ -32,9 +32,12 @@ function plainLoop(filter: Filter) {
   const byMonth: Record<string, number> = {};
   const byType: Record<string, number> = {};
   const byNeighbourhood: Record<string, number> = {};
+  const byNeighbourhoodAndType: Record<string, number> = {};
   plain.forEach((row, i) => {
     if (row.month < from || row.month > to) return;
     if (text && !row.block.toLowerCase().includes(text)) return;
+    const pair = `${row.neighbourhood}|${row.type}`;
+    byNeighbourhoodAndType[pair] = (byNeighbourhoodAndType[pair] ?? 0) + 1;
     const typeMatches = type === null || row.type === type;
     const placeMatches = place === null || row.neighbourhood === place;
     if (typeMatches) byNeighbourhood[row.neighbourhood] = (byNeighbourhood[row.neighbourhood] ?? 0) + 1;
@@ -44,7 +47,7 @@ function plainLoop(filter: Filter) {
       records.push(i);
     }
   });
-  return { records, byMonth, byType, byNeighbourhood };
+  return { records, byMonth, byType, byNeighbourhood, byNeighbourhoodAndType };
 }
 
 /** Counts keyed by name, leaving out zeros, to compare with the plain loop. */
@@ -55,6 +58,10 @@ function named(counts: Counts) {
     byMonth: by(dataset.months, counts.byMonth),
     byType: by(dataset.types, counts.byType),
     byNeighbourhood: by([...dataset.neighbourhoods, ''], counts.byNeighbourhood),
+    byNeighbourhoodAndType: by(
+      [...dataset.neighbourhoods, ''].flatMap((n) => dataset.types.map((t) => `${n}|${t}`)),
+      counts.byNeighbourhoodAndType,
+    ),
   };
 }
 

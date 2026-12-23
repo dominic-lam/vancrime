@@ -1,4 +1,4 @@
-import type { Counts, CubeFile, Dataset, Filter } from './dataset';
+import { addUp, type Counts, type CubeFile, type Dataset, type Filter } from './dataset';
 
 /**
  * Answer a filter from the small count file, before the records have loaded.
@@ -7,22 +7,17 @@ import type { Counts, CubeFile, Dataset, Filter } from './dataset';
 export function countFromCube(cube: CubeFile, dataset: Dataset, filter: Filter): Counts | null {
   if (filter.block.trim()) return null;
   const none = dataset.neighbourhoods.length;
-  const counts: Counts = {
-    total: 0,
-    byMonth: new Uint32Array(dataset.months.length),
-    byType: new Uint32Array(dataset.types.length),
-    byNeighbourhood: new Uint32Array(none + 1),
-  };
+  const typeCount = dataset.types.length;
+  const grid = new Uint32Array((none + 1) * typeCount);
+  const byMonth = new Uint32Array(dataset.months.length);
+  let total = 0;
 
-  const add = (month: number, type: number, neighbourhood: number, n: number) => {
-    const typeMatches = filter.type === null || filter.type === type;
-    const placeMatches = filter.neighbourhood === null || filter.neighbourhood === neighbourhood;
-    if (typeMatches) counts.byNeighbourhood[neighbourhood] += n;
-    if (placeMatches) counts.byType[type] += n;
-    if (typeMatches && placeMatches) {
-      counts.byMonth[month] += n;
-      counts.total += n;
-    }
+  const add = (month: number, type: number, place: number, n: number) => {
+    grid[place * typeCount + type] += n;
+    if (filter.type !== null && filter.type !== type) return;
+    if (filter.neighbourhood !== null && filter.neighbourhood !== place) return;
+    byMonth[month] += n;
+    total += n;
   };
 
   for (let month = filter.from; month <= filter.to; month++) {
@@ -34,5 +29,5 @@ export function countFromCube(cube: CubeFile, dataset: Dataset, filter: Filter):
       add(month, Number(type), none, n);
     }
   }
-  return counts;
+  return { total, byMonth, ...addUp(grid, typeCount, filter) };
 }

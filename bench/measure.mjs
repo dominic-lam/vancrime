@@ -1,7 +1,9 @@
 /**
  * Measures the production builds in Chrome and prints the numbers in docs/performance.md.
  *
- *   npm run bench        about a minute; opens a Chrome window with its own empty profile
+ *   npm run bench        about a minute; opens a Chrome window with its own empty profile,
+ *                        and that window takes the keyboard, so don't type meanwhile
+ *   node bench/measure.mjs worker     only the real page, about 25 seconds
  *
  * Filter: from the browser's timestamp on the click or key press, to the first moment after the
  * frame in which the map, the trend and the table all show the new answer. Real input events,
@@ -200,7 +202,7 @@ try {
   const memory = (totalmem() / 2 ** 30).toFixed(0);
   console.log(`${cpus()[0].model}, ${memory} GB, Darwin ${release()}, Chrome ${browser.version()}, load ${loadavg()[0].toFixed(1)}`);
   await measure(browser, 'Worker and typed arrays', servers[0].url, RUNS);
-  await measure(browser, 'Plain objects on the main thread', servers[1].url, 10);
+  if (process.argv[2] !== 'worker') await measure(browser, 'Plain objects on the main thread', servers[1].url, 10);
 } finally {
   await browser.close();
   servers.forEach((s) => s.stop());

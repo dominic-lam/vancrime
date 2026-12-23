@@ -13,26 +13,23 @@ interface Props {
   chosen: number | null;
   /** Show each count's share of this total. */
   total?: number;
-  onChoose: (index: number | null) => void;
+  /** Without it the rows are only read, not clicked. */
+  onChoose?: (index: number | null) => void;
 }
 
-/** Bars that are also filters: click one to choose it, click it again to clear it. */
+/** Ranked bars. Where they are filters, click one to choose it and again to clear it. */
 export function RankedList({ rows, chosen, total, onChoose }: Props) {
   const most = Math.max(1, ...rows.map((row) => row.count));
   const share = (n: number) => {
     const percent = (n / total!) * 100;
-    return `${percent.toFixed(percent < 10 ? 1 : 0)}%`;
+    return percent > 0 && percent < 0.05 ? '<0.1%' : `${percent.toFixed(percent < 10 ? 1 : 0)}%`;
   };
   if (!rows.length) return <p className="covers">No incidents in this selection.</p>;
   return (
     <ul className="ranklist">
-      {rows.map(({ index, name, count, colour }) => (
-        <li key={index}>
-          <button
-            type="button"
-            aria-pressed={index === chosen}
-            onClick={() => onChoose(index === chosen ? null : index)}
-          >
+      {rows.map(({ index, name, count, colour }) => {
+        const row = (
+          <>
             <span className="rname">{name}</span>
             <span className="rval">
               {formatCount(count)}
@@ -41,9 +38,25 @@ export function RankedList({ rows, chosen, total, onChoose }: Props) {
             <span className="rbar">
               <i style={{ width: `${count ? Math.max(2, (count / most) * 100) : 0}%`, background: colour }} />
             </span>
-          </button>
-        </li>
-      ))}
+          </>
+        );
+        return (
+          <li key={index}>
+            {onChoose ? (
+              <button
+                type="button"
+                className="row"
+                aria-pressed={index === chosen}
+                onClick={() => onChoose(index === chosen ? null : index)}
+              >
+                {row}
+              </button>
+            ) : (
+              <div className="row">{row}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
