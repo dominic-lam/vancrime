@@ -1,7 +1,7 @@
 # Vancouver Crime Analysis — TODO
 
 ## NEXT SESSION
-- Open the live page in Safari and on a real iPhone: the React version has only been checked in Chrome
+- After Monday Dec 28, 2026, 16:00 UTC: check that the weekly job's first scheduled run passed and pushed a `data: weekly refresh` commit (`gh run list --workflow publish.yml`). The run started by hand on Dec 23 passed, but the counts hadn't changed, so saving them back to the repo has never run for real
 - Add per-capita crime rate toggle (needs population CSV from City of Vancouver census; changes the whole choropleth story)
 
 ## Active Sprint
@@ -18,4 +18,5 @@ _(All sprint items shipped — see PROGRESS.md for full history)_
 - Add Musqueam + Stanley Park polygons (they exist in crime data but not the city boundary file)
 
 ## Tech Debt
+- Safari on a Mac is unchecked: the page has been tested in Chrome and looked at on an iPhone (2026-12-23)
 - `data/local-areas.geojson` is not refreshed by the weekly job (stable, but should be noted)

@@ -21,6 +21,6 @@
 **Next session should:** Add shareable URL state (`#from=&to=&hood=&type=`) — unchanged priority.
 
 ## 2026-12-23 (Session 5 — Rebuilt in React and TypeScript)
-**Completed:** Replaced the single-file page with a React + TypeScript one at the same address, keeping the original colours, layout and area pop-up. New: a table of every record (about 970,000), street search, and every filter in the link. Filtering runs in a Web Worker over compact columns; measured numbers are in `docs/performance.md`. The missing 2022 is filled in from the police's own file for that year. The weekly job now tests the data and the page before it publishes, and GitHub Pages deploys from Actions.
+**Completed:** Replaced the single-file page with a React + TypeScript one at the same address, keeping the original colours, layout and area pop-up. New: a table of every record (about 970,000), street search, and every filter in the link. Filtering runs in a Web Worker over compact columns; measured numbers are in `docs/performance.md`. The missing 2022 is filled in from the police's own file for that year. The weekly job now tests the data and the page before it publishes, and GitHub Pages deploys from Actions. The live check found wrong row numbers far down the table; fixed the same day (`c5be6b6`). The page was also checked on an iPhone.
 **In progress:** Nothing.
-**Next session should:** Check the live page in Safari and on a real iPhone.
+**Next session should:** Check that the weekly job's first scheduled run (Monday Dec 28, 16:00 UTC) passed and saved its counts to the repo.
