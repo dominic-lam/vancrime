@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
@@ -13,7 +14,10 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     // `vite build --mode naive` makes the comparison page for docs/performance.md:
     // the same screen, with plain objects filtered on the main thread.
-    alias: mode === 'naive' ? [{ find: /^\.\/engine$/, replacement: '/bench/naive-engine.ts' }] : [],
+    alias:
+      mode === 'naive'
+        ? [{ find: /^\.\/engine$/, replacement: fileURLToPath(new URL('bench/naive-engine.ts', import.meta.url)) }]
+        : [],
   },
   test: { include: ['test/**/*.test.ts'], testTimeout: 120_000 },
 }));

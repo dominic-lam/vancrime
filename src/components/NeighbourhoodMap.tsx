@@ -146,7 +146,7 @@ export const NeighbourhoodMap = memo(function NeighbourhoodMap({ dataset, view, 
       <p className="covers">{describe(filter, dataset, 'neighbourhood')}.</p>
       <div ref={box} className="map" role="img" aria-label="Map of Vancouver neighbourhoods shaded by number of records. Use the Neighbourhood filter to choose one by keyboard." />
       <ul className="legend" aria-label="Lowest count of each shade">
-        <li>Shades start at</li>
+        <li>Shades from</li>
         {perArea.includes(0) && (
           <li>
             <i style={{ background: EMPTY }} />0

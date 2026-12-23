@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "bench": "vite build && vite build --mode naive && node bench/measure.mjs"
   },
   "dependencies": {
     "ag-grid-community": "^37.0.0",

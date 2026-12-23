@@ -1,97 +1,50 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code in this repository. **The repository is public.**
 
 ## What this is
 
-A static Leaflet choropleth of Vancouver Police Department (VPD) open crime data.
-No server, no backend, no build step — just `index.html` (CDN deps) reading a
-pre-aggregated JSON file, plus a GitHub Actions cron that rebuilds that file
-weekly. Deploys for free on GitHub Pages / Vercel from `main` root.
+A static React + TypeScript page over the Vancouver Police (VPD) open crime data: a neighbourhood map, a monthly trend with counts by type, and a table of every record (about 970,000). No server. A weekly GitHub Actions job rebuilds the data and deploys to GitHub Pages at `/vancrime/`.
+
+`README.md` explains the design. `docs/performance.md` holds the measured numbers.
 
 ## Commands
 
 ```bash
-# Serve the dashboard locally (then open http://localhost:8000)
-python -m http.server 8000
-
-# Rebuild the cube from a folder of CSVs you already have on disk
-python scripts/aggregate.py --from-dir /path/to/csvs
-
-# Rebuild by downloading every year FIRST_YEAR..current from VPD (this is what CI runs)
-python scripts/aggregate.py --download
+npm run data        # download from VPD, write data/crime_cube.json and data/records/
+npm run dev         # Vite dev server
+npm test            # Vitest; needs data/records/ (run "npm run data" once)
+npm run build       # tsc --noEmit, then vite build into dist/
+npm run bench       # measures production builds in Chrome, about a minute
+python3 -m unittest discover -s scripts     # the data checks
+python3 scripts/build_data.py --from-dir DIR # build from files on disk
 ```
 
-There are no tests, linters, or package manifests. `aggregate.py` is pure stdlib
-(Python 3.12, no dependencies). The frontend has no toolchain.
+## The two data files, and the contract between them
 
-## The central design decision: the count-cube
+`scripts/build_data.py` writes both in one run, and they must come from the same run: the page draws from the first and then switches to the second, and `npm test` fails if they disagree.
 
-The dashboard **never loads raw incidents**. `scripts/aggregate.py` collapses
-~1.4M incidents (2003–now) into `data/crime_cube.json`, a count-cube grouped by
-`month × crime-type × neighbourhood`. This keeps the payload a few MB and makes
-every filter a cheap client-side sum.
+- **`data/crime_cube.json`** (committed): counts by month, type and neighbourhood. `data[month][typeIndex]` is an array per neighbourhood index; `no_neighbourhood[month][typeIndex]` counts records with none. Indexes point into the sorted `meta.types` and `meta.neighbourhoods`.
+- **`data/records/`** (ignored by git): one gzipped little-endian typed array per field, all in the same order, oldest record first. `day` is days since `manifest.first_day` (always the 1st of a month), `minute` is minutes after midnight or 65535 for "withheld", `type` and `neighbourhood` are indexes (255 = none), `block` is an index into `blocks`.
+- `manifest.counts` are counted from the CSV rows, not from the columns, so the tests compare two independent counts.
+- The files end in `.bin`, not `.gz`: Vite's server sees `.gz` and unzips it on the way out, which breaks `DecompressionStream`.
 
-Cube shape (note the index encoding — this is the contract between the two files):
+## Rules the code depends on
 
-```json
-{
-  "meta": {
-    "neighbourhoods": ["Arbutus Ridge", ...],   // sorted; index = position
-    "types": ["Break and Enter ...", ...],       // sorted; index = position
-    "months": ["2003-01", ...],                  // sorted "YYYY-MM" strings
-    "generated_utc": "...", "years_loaded": [...],
-    "total_incidents": N, "dropped_no_neighbourhood": N
-  },
-  "data": { "YYYY-MM": { "<typeIdx>": [count_per_neighbourhood_idx, ...] } }
-}
-```
+- **Records are sorted by date.** Date filters are binary searches, and "newest first" is a reversal.
+- **One `View` feeds every part.** It carries the filter it answers. Labels are written from `view.filter`, never from the current filter, so a label can't describe a newer choice than its number.
+- **`byType` ignores the type choice and `byNeighbourhood` ignores the neighbourhood choice,** so the options not picked stay comparable. `countFromCube` and `findMatches` must agree on this.
+- **Cancelling:** the worker checks for a newer filter every `STEP` records and then never answers the old one. Row requests carry the id of their result set and get `null` once it is replaced.
+- **AG Grid features are opt-in modules** (`MODULES` in `RecordsTable.tsx`). A missing one throws at runtime, not at build time; the dev server names it.
+- No `any`. No filtering or sorting of records on the main thread. `bench/naive-engine.ts` does both on purpose and never ships.
 
-`typeIdx` and the array position both reference the **sorted** `meta.types` /
-`meta.neighbourhoods` arrays. The frontend (`recompute()`) sums the per-hood
-arrays across the selected month range and selected type(s). Months compare as
-plain strings because `"YYYY-MM"` sorts lexically.
+## Data source
 
-**Tradeoff:** counts only, no X/Y coordinates — so there is no point map. A
-GeoDASH-style individual-incident view would need raw rows and a separate, much
-heavier data path.
+- All years: `https://geodash.vpd.ca/opendata/crimedata_download/AllNeighbourhoods_AllYears/crimedata_csv_AllNeighbourhoods_AllYears.zip`. One year: replace `AllYears` with the year in both places. Plain GETs; the page's disclaimer box only enables its button. If they move, read `submitLink()` in the source of <https://geodash.vpd.ca/opendata/>.
+- **2022 is missing from the all-years file** (checked 2026-12-23), so `vpd.py` fills any gap from that year's own file. If the police restore 2022, the extra download and the note on the page both disappear by themselves.
+- Terms: free, non-commercial public use. Keep the credit and the cautions in `AboutData.tsx`.
+- `data/local-areas.geojson` is the city's boundary file, committed once. It has 22 areas and the police use 24: Musqueam and Stanley Park have no shape and are listed under the map. Names that differ are mapped by `NAME_FIX` in `NeighbourhoodMap.tsx`; an unmatched one shows a warning on the page.
 
-## Data source (confirmed)
+## Weekly job
 
-- **Crime data:** VPD GeoDASH — the full 2003–now history is one public zip
-  (`.../crimedata_download/AllNeighbourhoods_AllYears/...zip`). The portal's
-  disclaimer checkbox is client-side only; the zip is a plain GET (no token).
-  `aggregate.py --download` fetches and unzips it. If VPD restructures the
-  portal, re-read `submitLink()` in the page source to rebuild the URL.
-- **Polygons:** `data/local-areas.geojson` is committed — Vancouver "Local Area
-  Boundary" from `opendata.vancouver.ca` (v2.1 geojson export). It has **22**
-  areas; the crime data has **24**, so **Musqueam** and **Stanley Park** have no
-  polygon and never colour (they still appear in sidebar counts).
-- `aggregate.py` is stdlib-only and runs on **Python 3.9+** (a
-  `from __future__ import annotations` defers the `X | None` typing); CI uses 3.12.
-
-## Name reconciliation (frontend)
-
-VPD neighbourhood names and the geojson's polygon labels don't always match.
-`index.html` auto-detects the geojson name field (`GEO_NAME_KEYS`) and maps
-labels via the `NAME_FIX` dict. Any polygon whose (fixed) name isn't in the cube
-shows up in an **orange warning bar** — resolve by adding it to `NAME_FIX` and
-reloading. Watch for "Musqueam" and "Stanley Park" (often missing/renamed) and
-note "Downtown" ↔ "Central Business District".
-
-## CI
-
-`.github/workflows/refresh-data.yml` runs Mondays 16:00 UTC: `aggregate.py
---download`, then commits `data/crime_cube.json` only if it changed. Manually
-triggerable via Actions → "Refresh crime data" → Run workflow. Needs
-`contents: write` (already set).
-
-## Conventions / gotchas
-
-- All API calls and aggregation logic live in `scripts/aggregate.py`; the
-  frontend only consumes the finished JSON.
-- `aggregate.py` is intentionally fault-tolerant on download: a failed/HTML/404
-  year is skipped, not fatal, so partial-year backfills still produce a cube.
-- Rows with no neighbourhood (`null`/blank) are dropped — they can't be placed
-  on a choropleth — and counted in `meta.dropped_no_neighbourhood`.
-```
+`.github/workflows/publish.yml`, Mondays 16:00 UTC, on pushes to `main`, and by hand. Order: check scripts, fetch and check the data, tests, build, commit the count file (not on pushes), deploy. Pages must be set to deploy from GitHub Actions.
