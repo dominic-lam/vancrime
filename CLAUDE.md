@@ -36,6 +36,7 @@ python3 scripts/build_data.py --from-dir DIR # build from files on disk
 - **`byType` ignores the type choice and `byNeighbourhood` ignores the neighbourhood choice,** so the options not picked stay comparable. Both are summed from one grid of neighbourhood by type (`addUp` in `dataset.ts`), which the pop-up for one area also reads.
 - **Cancelling:** the worker checks for a newer filter every `STEP` records and then never answers the old one. Row requests carry the id of their result set and get `null` once it is replaced.
 - **AG Grid features are opt-in modules** (`MODULES` in `RecordsTable.tsx`). A missing one throws at runtime, not at build time; the dev server names it.
+- **A long table is squeezed.** AG Grid draws at most 16 million pixels of rows in Chrome, half of what all records need, so a scroll position is not a row number. Go through `rowsOnScreen.ts`.
 - No `any`. No filtering or sorting of records on the main thread. `bench/naive-engine.ts` does both on purpose and never ships.
 
 ## Data source

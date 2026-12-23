@@ -21,6 +21,7 @@ import {
   type Sort,
   type SortField,
 } from '../engine/types';
+import { rowsOnScreen } from './rowsOnScreen';
 
 const MODULES = [InfiniteRowModelModule, ScrollApiModule, CellStyleModule];
 if (import.meta.env.DEV) enableDevValidations(); // says so when a feature needs another module
@@ -99,6 +100,7 @@ interface Props {
 
 export default function RecordsTable({ engine, table, sort, covers }: Props) {
   const api = useRef<GridApi<RecordRow> | null>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState('');
   const { total } = table.counts;
 
@@ -125,10 +127,10 @@ export default function RecordsTable({ engine, table, sort, covers }: Props) {
   );
 
   const showPosition = () => {
-    const range = api.current?.getVerticalPixelRange();
-    if (!range) return;
-    const first = Math.min(total, Math.floor(range.top / ROW_HEIGHT) + 1);
-    const last = Math.min(total, Math.ceil(range.bottom / ROW_HEIGHT));
+    const visible = api.current?.getVerticalPixelRange();
+    const rows = box.current?.querySelector<HTMLElement>('.ag-grid-scrolling-container');
+    if (!visible || !rows) return;
+    const { first, last } = rowsOnScreen(total, ROW_HEIGHT, visible, rows.offsetHeight);
     setShown(`Rows ${formatCount(first)} to ${formatCount(last)} of ${formatCount(total)}`);
   };
   useEffect(() => {
@@ -141,7 +143,7 @@ export default function RecordsTable({ engine, table, sort, covers }: Props) {
       <p className="covers">
         <span className="position">{total > 0 ? shown : 'No rows'}</span> · {covers}
       </p>
-      <div className="grid" data-answer={table.id}>
+      <div className="grid" ref={box} data-answer={table.id}>
         <AgGridProvider modules={MODULES}>
           <AgGridReact<RecordRow>
             theme={theme}

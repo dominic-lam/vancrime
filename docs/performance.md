@@ -10,6 +10,8 @@ Measured on December 23, 2026 with `npm run bench` (`bench/measure.mjs`), produc
 
 **Machine:** Apple M4 Pro, 24 GB, macOS 27.3.1. **Browser:** Chrome 159.0.8154.113, normal window, 1440 × 860, empty profile.
 
+**One fix came after these runs:** the "Rows … to …" label was wrong far down a long table (`src/components/rowsOnScreen.ts`). The same script, run once without and once with the fix in a hidden window, gave a worst filter of 47.9 and 49.7 ms, a worst wheel task of 11.5 and 10.4 ms, and a worst jump task of 11.8 and 8.9 ms. The fix made no difference that shows above the noise.
+
 ## Before and after
 
 "Simple" is the same page with a different engine (`bench/naive-engine.ts`): every record is a plain object, and filtering and sorting run on the main thread with `filter`, `reduce` and `sort`.
